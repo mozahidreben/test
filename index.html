@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>REBEN ACCESS</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+<style>
+:root {
+    --red:#ff3356;
+    --dark:#0f172a;
+}
+*{box-sizing:border-box;font-family:Outfit}
+body{
+    margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;
+    background:#0f172a;color:#000
+}
+.card{
+    background:#fff;padding:35px 25px;border-radius:28px;width:100%;max-width:380px;
+    text-align:center;box-shadow:0 25px 50px rgba(0,0,0,.5)
+}
+.icon{
+    width:70px;height:70px;border-radius:20px;background:#fff;
+    display:flex;align-items:center;justify-content:center;
+    margin:0 auto 20px;font-size:30px;color:var(--red);
+    box-shadow:0 10px 20px rgba(255,51,86,.2);
+    cursor:pointer
+}
+h2{margin:0;font-weight:800;color:var(--dark)}
+p{font-size:12px;color:#64748b;letter-spacing:2px}
+
+.input{
+    width:100%;padding:18px 20px;border-radius:18px;border:2px solid #e5e7eb;
+    font-size:15px;font-weight:600;margin-bottom:15px
+}
+.input:focus{outline:none;border-color:var(--red)}
+
+button{
+    width:100%;padding:18px;border-radius:18px;border:none;
+    background:linear-gradient(135deg,var(--red),#c1122f);
+    color:#fff;font-weight:800;letter-spacing:2px;cursor:pointer
+}
+#msg{
+    display:none;margin-bottom:15px;padding:14px;border-radius:14px;
+    font-size:13px;font-weight:600
+}
+.hide{display:none}
+.footer{margin-top:20px;font-size:10px;color:#94a3b8;letter-spacing:2px}
+</style>
+</head>
+
+<body>
+
+<div class="card">
+    <div class="icon" id="bioIcon">
+        <i class="fa-solid fa-fingerprint"></i>
+    </div>
+
+    <h2>REBEN ACCESS</h2>
+    <p>SECURE LOGIN</p>
+
+    <div id="msg"></div>
+
+    <input id="phone" class="input" placeholder="Mobile Number">
+    <input id="pin" type="password" class="input" placeholder="Access PIN">
+
+    <button onclick="login()">VERIFY</button>
+
+    <div class="footer">SECURE CLOUD GATEWAY</div>
+</div>
+
+<script>
+/* ================= CONFIG ================= */
+const USERS = { "573008727": "884422" };
+const REDIRECT_URL = "https://forms.gle/wGanzYmbLnAcDYSN6";
+
+/* ================= LOGIN ================= */
+function login(){
+    const p=phone.value.trim(), k=pin.value.trim();
+    if(USERS[p]===k){
+        success("Login successful");
+        if(!localStorage.bio){
+            setTimeout(enableBiometric,600);
+        }else{
+            go();
+        }
+    }else{
+        error("Invalid credentials");
+    }
+}
+
+/* ================= ENABLE BIOMETRIC ================= */
+async function enableBiometric(){
+    if(!window.PublicKeyCredential){go();return;}
+    if(!confirm("Enable fingerprint for next time?")){go();return;}
+
+    try{
+        await navigator.credentials.create({
+            publicKey:{
+                challenge:new Uint8Array(32),
+                rp:{name:"REBEN ACCESS"},
+                user:{
+                    id:new Uint8Array(16),
+                    name:"user",
+                    displayName:"User"
+                },
+                pubKeyCredParams:[{type:"public-key",alg:-7}],
+                authenticatorSelection:{
+                    authenticatorAttachment:"platform",
+                    userVerification:"required"
+                },
+                timeout:60000
+            }
+        });
+        localStorage.bio="1";
+        go();
+    }catch{go();}
+}
+
+/* ================= BIOMETRIC LOGIN ================= */
+async function biometricLogin(){
+    try{
+        await navigator.credentials.get({
+            publicKey:{
+                challenge:new Uint8Array(32),
+                userVerification:"required"
+            }
+        });
+        go();
+    }catch{
+        error("Fingerprint failed");
+    }
+}
+
+/* ================= UI ================= */
+function success(t){
+    msg.style="display:block;background:#dcfce7;color:#166534";
+    msg.innerText=t;
+}
+function error(t){
+    msg.style="display:block;background:#fee2e2;color:#991b1b";
+    msg.innerText=t;
+}
+function go(){window.location.href=REDIRECT_URL}
+
+/* ================= AUTO ================= */
+window.onload=()=>{
+    if(localStorage.bio){
+        phone.style.display=pin.style.display="none";
+        document.querySelector("button").classList.add("hide");
+        msg.style.display="block";
+        msg.innerText="Tap fingerprint to login";
+        bioIcon.onclick=biometricLogin;
+    }
+};
+</script>
+
+</body>
+</html>
