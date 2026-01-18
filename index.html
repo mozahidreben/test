@@ -5,40 +5,29 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>REBEN ACCESS</title>
 
-<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;700;800&display=swap" rel="stylesheet">
 
 <style>
 body{
-    margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;
-    background:#0f172a;font-family:Outfit
+  margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;
+  background:#0f172a;font-family:Outfit
 }
 .card{
-    background:#fff;padding:35px 25px;border-radius:28px;width:100%;max-width:380px;
-    text-align:center;box-shadow:0 25px 50px rgba(0,0,0,.5)
+  background:#fff;padding:32px;border-radius:26px;
+  width:100%;max-width:360px;text-align:center
 }
-.icon{
-    width:70px;height:70px;border-radius:20px;background:#fff;
-    display:flex;align-items:center;justify-content:center;
-    margin:0 auto 20px;font-size:30px;color:#ff3356;
-    box-shadow:0 10px 20px rgba(255,51,86,.2);
-    cursor:pointer
+.finger{
+  font-size:34px;color:#ff3356;cursor:pointer;margin-bottom:15px
 }
-h2{margin:0;font-weight:800}
-p{font-size:12px;color:#64748b;letter-spacing:2px}
-input{
-    width:100%;padding:18px;border-radius:18px;border:2px solid #e5e7eb;
-    font-size:15px;font-weight:600;margin-bottom:15px
+input,button{
+  width:100%;padding:16px;border-radius:16px;font-weight:700;margin-top:12px
 }
+input{border:2px solid #e5e7eb}
 button{
-    width:100%;padding:18px;border-radius:18px;border:none;
-    background:linear-gradient(135deg,#ff3356,#c1122f);
-    color:#fff;font-weight:800;letter-spacing:2px;cursor:pointer
+  border:none;background:#ff3356;color:#fff;letter-spacing:2px
 }
-#msg{
-    display:none;margin-bottom:15px;padding:14px;border-radius:14px;
-    font-size:13px;font-weight:600
-}
+#msg{margin:12px 0;font-size:13px;font-weight:600}
 .hide{display:none}
 </style>
 </head>
@@ -46,93 +35,100 @@ button{
 <body>
 
 <div class="card">
-    <div class="icon" id="bioIcon">
-        <i class="fa-solid fa-fingerprint"></i>
-    </div>
+  <div class="finger" id="bioBtn"><i class="fa-solid fa-fingerprint"></i></div>
+  <h2>REBEN ACCESS</h2>
 
-    <h2>REBEN ACCESS</h2>
-    <p>SECURE LOGIN</p>
+  <div id="msg"></div>
 
-    <div id="msg"></div>
-
-    <input id="phone" placeholder="Mobile Number">
-    <input id="pin" type="password" placeholder="Access PIN">
-
-    <button onclick="login()">VERIFY</button>
+  <input id="phone" placeholder="Mobile Number">
+  <input id="pin" type="password" placeholder="PIN">
+  <button onclick="login()">VERIFY</button>
 </div>
 
 <script>
-const USERS={"573008727":"884422"};
-const REDIRECT="https://forms.gle/wGanzYmbLnAcDYSN6";
+const USERS = {"573008727":"884422"};
+const REDIRECT = "https://forms.gle/wGanzYmbLnAcDYSN6";
 
-function show(msg,color){
-    const m=document.getElementById("msg");
-    m.style.display="block";
-    m.style.background=color;
-    m.innerText=msg;
+function show(t,c="#e0f2fe"){msg.innerText=t;msg.style.background=c}
+
+async function login(){
+  if(USERS[phone.value]!==pin.value){
+    return show("Invalid credentials","#fee2e2");
+  }
+
+  show("Login successful","#dcfce7");
+
+  if(!localStorage.passkey){
+    setTimeout(registerPasskey,600);
+  }else{
+    go();
+  }
 }
 
-function login(){
-    if(USERS[phone.value]===pin.value){
-        show("Login successful","#dcfce7");
-        setTimeout(enableBio,700);
-    }else{
-        show("Invalid credentials","#fee2e2");
-    }
-}
+async function registerPasskey(){
+  if(!window.PublicKeyCredential){
+    show("Biometric not supported","#fee2e2");return go();
+  }
 
-async function enableBio(){
-    if(!window.PublicKeyCredential){
-        show("Biometric not supported on this device","#fee2e2");
-        return go();
-    }
+  if(!confirm("Enable fingerprint for next login?")){
+    return go();
+  }
 
-    if(!confirm("Enable fingerprint for next login?\n\n(Fingerprint must already be registered in phone settings)")){
-        return go();
-    }
+  try{
+    await navigator.credentials.create({
+      publicKey:{
+        challenge:new Uint8Array(32),
+        rp:{name:"REBEN ACCESS"},
+        user:{
+          id:new Uint8Array(16),
+          name:"user",
+          displayName:"User"
+        },
+        pubKeyCredParams:[{type:"public-key",alg:-7}],
+        authenticatorSelection:{
+          authenticatorAttachment:"platform",
+          userVerification:"required"
+        }
+      }
+    });
 
-    try{
-        await navigator.credentials.create({
-            publicKey:{
-                challenge:new Uint8Array(32),
-                rp:{name:"REBEN ACCESS"},
-                user:{id:new Uint8Array(16),name:"user",displayName:"User"},
-                pubKeyCredParams:[{type:"public-key",alg:-7}],
-                authenticatorSelection:{
-                    authenticatorAttachment:"platform",
-                    userVerification:"required"
-                }
-            }
-        });
-        localStorage.bio="1";
-        show("Fingerprint enabled ✔","#dcfce7");
-        setTimeout(go,800);
-    }catch{
-        show("No fingerprint found. Please add fingerprint in phone settings first.","#fee2e2");
-        setTimeout(go,1200);
-    }
+    localStorage.passkey="1";
+    show("Fingerprint enabled ✔","#dcfce7");
+    setTimeout(go,800);
+
+  }catch{
+    show("No fingerprint found. Add one in phone settings first.","#fee2e2");
+  }
 }
 
 async function bioLogin(){
-    try{
-        await navigator.credentials.get({
-            publicKey:{challenge:new Uint8Array(32),userVerification:"required"}
-        });
-        go();
-    }catch{
-        show("Fingerprint failed","#fee2e2");
-    }
+  if(!localStorage.passkey){
+    return show("Login once with PIN to enable fingerprint","#fff7ed");
+  }
+
+  try{
+    await navigator.credentials.get({
+      publicKey:{
+        challenge:new Uint8Array(32),
+        userVerification:"required"
+      }
+    });
+    go();
+  }catch{
+    show("Fingerprint failed","#fee2e2");
+  }
 }
 
 function go(){window.location.href=REDIRECT}
 
 window.onload=()=>{
-    if(localStorage.bio){
-        phone.style.display=pin.style.display="none";
-        document.querySelector("button").style.display="none";
-        show("Tap fingerprint to login","#e0f2fe");
-        bioIcon.onclick=bioLogin;
-    }
+  if(localStorage.passkey){
+    phone.classList.add("hide");
+    pin.classList.add("hide");
+    document.querySelector("button").classList.add("hide");
+    show("Tap fingerprint to login");
+    bioBtn.onclick=bioLogin;
+  }
 };
 </script>
 
